@@ -1,0 +1,126 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+	--background: 222 47% 11%;
+	--foreground: 210 40% 98%;
+	--card: 222 47% 11%;
+	--card-foreground: 210 40% 98%;
+	--popover: 222 47% 11%;
+	--popover-foreground: 210 40% 98%;
+	--primary: 210 40% 98%;
+	--primary-foreground: 222 47% 11%;
+	--secondary: 217 33% 17%;
+	--secondary-foreground: 210 40% 98%;
+	--muted: 217 33% 17%;
+	--muted-foreground: 215 20% 65%;
+	--accent: 217 33% 17%;
+	--accent-foreground: 210 40% 98%;
+	--destructive: 0 63% 31%;
+	--destructive-foreground: 210 40% 98%;
+	--border: 217 33% 17%;
+	--input: 217 33% 17%;
+	--ring: 215 28% 91%;
+}
+
+.dark {
+	--background: 222 47% 11%;
+	--foreground: 210 40% 98%;
+	--card: 222 47% 11%;
+	--card-foreground: 210 40% 98%;
+	--popover: 222 47% 11%;
+	--popover-foreground: 210 40% 98%;
+	--primary: 210 40% 98%;
+	--primary-foreground: 222 47% 11%;
+	--secondary: 217 33% 17%;
+	--secondary-foreground: 210 40% 98%;
+	--muted: 217 33% 17%;
+	--muted-foreground: 215 20% 65%;
+	--accent: 217 33% 17%;
+	--accent-foreground: 210 40% 98%;
+	--destructive: 0 63% 31%;
+	--destructive-foreground: 210 40% 98%;
+	--border: 217 33% 17%;
+	--input: 217 33% 17%;
+	--ring: 215 28% 91%;
+}
+
+@layer base {
+	* {
+		/* This is the corrected line: */
+		border-color: hsl(var(--border));
+	}
+	body {
+		@apply bg-[hsl(var(--background))] text-[hsl(var(--foreground))];
+		min-height: 100vh;
+	}
+}
+
+@layer components {
+	.gh-header {
+		@apply sticky top-0 z-50 w-full border-b border-[hsl(var(--border))/0.4] bg-[hsl(var(--background))/0.95] backdrop-blur supports-[backdrop-filter]:bg-[hsl(var(--background))/0.6];
+	}
+
+	.gh-button {
+		@apply inline-flex items-center justify-center rounded-md text-sm font-medium ring-offset-[hsl(var(--background))] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[hsl(var(--ring))] focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50;
+	}
+
+	.gh-button-primary {
+		@apply gh-button bg-[hsl(var(--primary))] text-[hsl(var(--primary-foreground))] hover:bg-[hsl(var(--primary))/0.9] h-10 px-4 py-2;
+	}
+
+	.gh-button-secondary {
+		@apply gh-button bg-[hsl(var(--secondary))] text-[hsl(var(--secondary-foreground))] hover:bg-[hsl(var(--secondary))/0.8] h-10 px-4 py-2;
+	}
+
+	.gh-input {
+		@apply flex h-10 w-full rounded-md border border-[hsl(var(--input))] bg-[hsl(var(--background))] px-3 py-2 text-sm ring-offset-[hsl(var(--background))] file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-[hsl(var(--muted-foreground))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[hsl(var(--ring))] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50;
+	}
+
+	.gh-card {
+		@apply rounded-lg border bg-[hsl(var(--card))] text-[hsl(var(--card-foreground))] shadow-sm;
+	}
+}
+
+/* Animations */
+@keyframes fadeIn {
+	from {
+		opacity: 0;
+		transform: translateY(-10px);
+	}
+	to {
+		opacity: 1;
+		transform: translateY(0);
+	}
+}
+
+@keyframes blob {
+	0% {
+		transform: translate(0px, 0px) scale(1);
+	}
+	33% {
+		transform: translate(30px, -50px) scale(1.1);
+	}
+	66% {
+		transform: translate(-20px, 20px) scale(0.9);
+	}
+	100% {
+		transform: translate(0px, 0px) scale(1);
+	}
+}
+
+.animate-fadeIn {
+	animation: fadeIn 0.5s ease-out forwards;
+}
+
+.animate-blob {
+	animation: blob 7s infinite;
+}
+
+.animation-delay-2000 {
+	animation-delay: 2s;
+}
+.animation-delay-4000 {
+	animation-delay: 4s;
+}
