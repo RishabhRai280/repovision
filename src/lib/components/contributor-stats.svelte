@@ -7,6 +7,7 @@
 
 	let { contributors } = $props();
 	let sortBy = $state<'commits' | 'additions' | 'deletions'>('commits');
+	let selectedContributorEmail = $state<string | null>(null); // <-- ADD THIS LINE
 
 	const sortedContributors = $derived.by(() => {
 		const sorted = [...contributors];

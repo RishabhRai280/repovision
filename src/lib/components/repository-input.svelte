@@ -33,13 +33,14 @@
 	}
 </script>
 
+<!-- Enhanced input form with better styling and animations -->
 <div class="w-full">
 	<form onsubmit={handleSubmit} class="space-y-4">
-		<div class="relative">
+		<div class="relative group">
 			<div class="absolute inset-y-0 left-0 flex items-center pl-4 pointer-events-none">
 				<svg
 					xmlns="http://www.w3.org/2000/svg"
-					class="h-5 w-5 text-slate-500"
+					class="h-5 w-5 text-muted-foreground group-focus-within:text-primary transition-smooth"
 					fill="none"
 					viewBox="0 0 24 24"
 					stroke="currentColor"
@@ -58,13 +59,13 @@
 				bind:value={url}
 				placeholder="Paste a public repository URL..."
 				disabled={isLoading}
-				class="w-full pl-12 pr-4 py-4 flex h-12 rounded-md border border-slate-700 bg-slate-800 text-lg ring-offset-slate-900 file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+				class="w-full pl-12 pr-4 py-3 flex h-12 rounded-lg border border-border bg-card text-lg ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-ring disabled:cursor-not-allowed disabled:opacity-50 transition-smooth"
 			/>
 		</div>
 
 		{#if error}
 			<div
-				class="p-4 bg-red-900/30 border border-red-700/50 rounded-lg text-red-300 text-sm flex items-center gap-2"
+				class="p-4 bg-red-500/10 border border-red-500/30 rounded-lg text-red-600 dark:text-red-400 text-sm flex items-center gap-2 animate-slideDown"
 			>
 				<svg
 					xmlns="http://www.w3.org/2000/svg"
@@ -85,7 +86,7 @@
 		<button
 			type="submit"
 			disabled={isLoading || !url.trim()}
-			class="inline-flex items-center justify-center rounded-md text-lg font-medium ring-offset-slate-900 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-blue-600 text-white hover:bg-blue-500 h-12 px-4 py-2 w-full shadow-lg hover:shadow-blue-500/30"
+			class="inline-flex items-center justify-center rounded-lg text-lg font-medium focus-ring disabled:pointer-events-none disabled:opacity-50 bg-primary text-primary-foreground hover:bg-primary/90 h-12 px-4 py-2 w-full shadow-lg hover:shadow-primary/30 transition-smooth disabled:shadow-none"
 		>
 			{#if isLoading}
 				<span>Analyzing...</span>
@@ -97,13 +98,13 @@
 
 	{#if recentRepos.length > 0}
 		<div class="mt-6 text-center">
-			<span class="text-sm text-slate-500">Or try a recent one:</span>
-			<div class="flex gap-2 justify-center mt-2">
+			<span class="text-sm text-muted-foreground">Or try a recent one:</span>
+			<div class="flex gap-2 justify-center mt-3 flex-wrap">
 				{#each recentRepos as repo}
 					<button
 						type="button"
 						onclick={() => setExample(repo)}
-						class="inline-flex items-center justify-center rounded-md text-xs font-medium ring-offset-slate-900 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-1 truncate"
+						class="inline-flex items-center justify-center rounded-lg text-xs font-medium focus-ring disabled:pointer-events-none disabled:opacity-50 bg-secondary hover:bg-muted text-secondary-foreground px-3 py-1.5 truncate transition-smooth hover-lift"
 						title={repo}
 					>
 						{repo.split('/').slice(-2).join('/')}

@@ -7,18 +7,22 @@
 	let { progress, stage } = $props();
 </script>
 
+<!-- Enhanced progress indicator with better animations and styling -->
 <div class="space-y-4">
 	<div class="flex items-center justify-between">
-		<div class="flex items-center gap-2">
-			<div class="w-4 h-4 rounded-full border-2 border-blue-400 border-t-transparent animate-spin"></div>
-			<span class="text-slate-300 font-medium">{stage}</span>
+		<div class="flex items-center gap-3">
+			<div class="relative w-5 h-5">
+				<div class="absolute inset-0 rounded-full border-2 border-primary/30"></div>
+				<div class="absolute inset-0 rounded-full border-2 border-transparent border-t-primary border-r-primary animate-spin"></div>
+			</div>
+			<span class="text-foreground font-medium">{stage}</span>
 		</div>
-		<span class="text-slate-400 text-sm">{Math.round(progress)}%</span>
+		<span class="text-muted-foreground text-sm font-medium">{Math.round(progress)}%</span>
 	</div>
 
-	<div class="w-full bg-slate-700 rounded-full h-2 overflow-hidden">
+	<div class="w-full bg-secondary rounded-full h-2.5 overflow-hidden">
 		<div
-			class="h-full bg-gradient-to-r from-blue-500 to-blue-400 transition-all duration-300"
+			class="h-full bg-gradient-to-r from-primary to-accent transition-all duration-500 ease-out"
 			style="width: {progress}%"
 		></div>
 	</div>
