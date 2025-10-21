@@ -8,42 +8,41 @@
   :root {
     /* Light mode colors */
     --background: 0 0% 100%;
-    --foreground: 0 0% 3%;
+    --foreground: 222.2 84% 4.9%;
     --card: 0 0% 100%;
-    --card-foreground: 0 0% 3%;
-    --primary: 12 100% 50%;
-    --primary-foreground: 0 0% 100%;
-    --secondary: 240 10% 95%;
-    --secondary-foreground: 0 0% 3%;
-    --accent: 280 85% 55%;
-    --accent-foreground: 0 0% 100%;
-    --muted: 0 0% 96%;
-    --muted-foreground: 0 0% 45%;
-    --border: 0 0% 90%;
-    --input: 0 0% 96%;
-    --ring: 12 100% 50%;
+    --card-foreground: 222.2 84% 4.9%;
+    --primary: 222.2 47.4% 11.2%;
+    --primary-foreground: 210 40% 98%;
+    --secondary: 210 40% 96.1%;
+    --secondary-foreground: 222.2 47.4% 11.2%;
+    --accent: 210 40% 96.1%;
+    --accent-foreground: 222.2 47.4% 11.2%;
+    --muted: 210 40% 96.1%;
+    --muted-foreground: 215.4 16.3% 46.9%;
+    --border: 214.3 31.8% 91.4%;
+    --input: 214.3 31.8% 91.4%;
+    --ring: 222.2 84% 4.9%;
     --radius: 0.5rem;
   }
 
   .dark {
-    --background: 0 0% 3.6%;
-    --foreground: 0 0% 98%;
-    --card: 0 0% 8%;
-    --card-foreground: 0 0% 98%;
-    --primary: 12 100% 60%;
-    --primary-foreground: 0 0% 3.6%;
-    --secondary: 240 13% 16%;
-    --secondary-foreground: 0 0% 98%;
-    --accent: 280 85% 65%;
-    --accent-foreground: 0 0% 3.6%;
-    --muted: 240 13% 27%;
-    --muted-foreground: 0 0% 63%;
-    --border: 240 13% 20%;
-    --input: 240 13% 16%;
-    --ring: 12 100% 60%;
+    --background: 222.2 84% 4.9%;
+    --foreground: 210 40% 98%;
+    --card: 222.2 84% 4.9%;
+    --card-foreground: 210 40% 98%;
+    --primary: 210 40% 98%;
+    --primary-foreground: 222.2 47.4% 11.2%;
+    --secondary: 217.2 32.6% 17.5%;
+    --secondary-foreground: 210 40% 98%;
+    --accent: 217.2 32.6% 17.5%;
+    --accent-foreground: 210 40% 98%;
+    --muted: 217.2 32.6% 17.5%;
+    --muted-foreground: 215 20.2% 65.1%;
+    --border: 217.2 32.6% 17.5%;
+    --input: 217.2 32.6% 17.5%;
+    --ring: 212.7 26.8% 83.9%;
   }
 
-  /* Added custom theme color schemes */
   .ocean {
     --background: 210 40% 8%;
     --foreground: 210 40% 98%;
@@ -124,6 +123,7 @@
 
   body {
     @apply bg-background text-foreground;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }
 }
 
@@ -552,12 +552,12 @@ html {
 
   /* Focus states */
   .focus-ring {
-    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background;
+    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background;
   }
 
   /* Hover lift effect */
   .hover-lift {
-    @apply transition-smooth hover:-translate-y-1 hover:shadow-lg;
+    @apply transition-transform duration-300 hover:-translate-y-1;
   }
 
   /* Accessibility utilities */
@@ -578,3 +578,8 @@ html {
     animation-delay: 4s;
   }
 }
+@keyframes slideUp {
+		from { opacity: 0; transform: translateY(10px); }
+		to { opacity: 1; transform: translateY(0); }
+	}
+	.animate-slideUp { animation: slideUp 0.5s ease-out both; }

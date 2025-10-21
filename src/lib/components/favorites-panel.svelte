@@ -1,21 +1,24 @@
 <script lang="ts">
 	import { preferences } from '$lib/stores/preferences';
+	import { createEventDispatcher } from 'svelte';
 
 	let isOpen = $state(false);
+	const dispatch = createEventDispatcher<{ analyze: string }>();
 
 	function removeFavorite(url: string) {
 		preferences.removeFavoriteRepository(url);
 	}
 
-	function openRepository(url: string) {
-		window.open(url, '_blank');
+	function analyzeFavorite(url: string) {
+		dispatch('analyze', url);
+		isOpen = false;
 	}
 </script>
 
 <div class="relative">
 	<button
 		onclick={() => (isOpen = !isOpen)}
-		class="inline-flex items-center justify-center rounded-lg text-sm font-medium focus-ring disabled:pointer-events-none disabled:opacity-50 bg-secondary text-secondary-foreground hover:bg-muted transition-smooth h-10 w-10"
+		class="inline-flex items-center justify-center rounded-lg text-sm font-medium focus-ring disabled:pointer-events-none disabled:opacity-50 bg-secondary text-secondary-foreground hover:bg-muted transition-colors h-10 w-10"
 		aria-label="Favorite repositories"
 		aria-expanded={isOpen}
 		aria-haspopup="menu"
@@ -24,21 +27,15 @@
 		<svg
 			xmlns="http://www.w3.org/2000/svg"
 			class="h-5 w-5"
-			fill="none"
 			viewBox="0 0 24 24"
+			fill="none"
 			stroke="currentColor"
+			stroke-width="2"
+			stroke-linecap="round"
+			stroke-linejoin="round"
 		>
 			<path
-				stroke-linecap="round"
-				stroke-linejoin="round"
-				stroke-width="2"
-				d="M5 5a2 2 0 012-2h6a2 2 0 012 2v12a2 2 0 01-2 2H7a2 2 0 01-2-2V5z"
-			/>
-			<path
-				stroke-linecap="round"
-				stroke-linejoin="round"
-				stroke-width="2"
-				d="M9 5a1 1 0 011-1h4a1 1 0 011 1v1H9V5z"
+				d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.25l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"
 			/>
 		</svg>
 	</button>
@@ -56,19 +53,19 @@
 				{:else}
 					{#each $preferences.favoriteRepositories as repo}
 						<div
-							class="flex items-center justify-between gap-2 p-2 rounded-lg hover:bg-muted transition-smooth group"
+							class="flex items-center justify-between gap-2 p-2 rounded-lg hover:bg-muted transition-colors group"
 						>
 							<button
-								onclick={() => openRepository(repo)}
+								onclick={() => analyzeFavorite(repo)}
 								class="flex-1 text-left text-sm text-primary hover:underline truncate focus-ring rounded"
 								title={repo}
-								aria-label={`Open ${repo}`}
+								aria-label={`Analyze ${repo}`}
 							>
 								{repo.split('/').slice(-2).join('/')}
 							</button>
 							<button
 								onclick={() => removeFavorite(repo)}
-								class="p-1 text-muted-foreground hover:text-destructive transition-smooth focus-ring rounded"
+								class="p-1 text-muted-foreground hover:text-red-500 transition-colors focus-ring rounded"
 								aria-label={`Remove ${repo} from favorites`}
 							>
 								<svg

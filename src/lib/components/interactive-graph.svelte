@@ -1,34 +1,58 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
-	import type { Commit } from '$lib/types';
+	import type { Branch, Commit } from '$lib/types';
 	import { buildCommitGraph, calculateLayout } from '$lib/d3-graph';
+	import { fade } from 'svelte/transition';
+	import { browser } from '$app/environment';
 
 	interface Props {
 		commits: Commit[];
+		branches: Branch[];
 	}
 
-	let { commits } = $props();
-	let svgElement: SVGSVGElement | null = $state(null);
+	let { commits, branches } = $props();
+
+	// Component State
+	let svgElement: SVGSVGElement | undefined = $state();
 	let selectedNodeId: string | null = $state(null);
 	let zoomLevel = $state(1);
 	let panX = $state(0);
 	let panY = $state(0);
+	let positionedLayout = $state({ nodes: [], links: [], offsetX: 0, offsetY: 0 });
 
-	let graphData = $derived.by(() => {
-		const graph = buildCommitGraph(commits.slice(0, 100)); // Limit to 100 for performance
-		if (svgElement) {
-			const width = svgElement.clientWidth;
-			const height = svgElement.clientHeight;
-			const positionedNodes = calculateLayout(graph.nodes, graph.links, width, height);
-			return { ...graph, nodes: positionedNodes };
+	// --- Reactive Computations ---
+	const baseGraph = $derived(buildCommitGraph(commits.slice(0, 150), branches));
+
+	$effect(() => {
+		if (browser && svgElement && baseGraph.nodes.length > 0) {
+			const { width, height } = svgElement.getBoundingClientRect();
+			const { nodes, graphWidth } = calculateLayout(baseGraph.nodes, baseGraph.links, width, height);
+			const offsetX = (width - graphWidth) / 2;
+			const offsetY = 50;
+			positionedLayout = { ...baseGraph, nodes, offsetX, offsetY };
 		}
-		return graph;
 	});
 
 	const selectedNodeData = $derived(
 		selectedNodeId ? commits.find((c) => c.hash === selectedNodeId) : null
 	);
 
+	const branchColors = $derived.by(() => {
+		const colors = [
+			'#3b82f6', '#ef4444', '#22c55e', '#f97316',
+			'#8b5cf6', '#d946ef', '#14b8a6', '#f59e0b'
+		];
+		const branchColorMap = new Map<string, string>();
+		let colorIndex = 0;
+		branches.forEach((branch) => {
+			if (!branchColorMap.has(branch.name)) {
+				branchColorMap.set(branch.name, colors[colorIndex % colors.length]);
+				colorIndex++;
+			}
+		});
+		return branchColorMap;
+	});
+
+	// --- Interaction Handlers ---
 	function handleNodeClick(nodeId: string) {
 		selectedNodeId = selectedNodeId === nodeId ? null : nodeId;
 	}
@@ -45,135 +69,218 @@
 	}
 
 	function handleMouseDown(e: MouseEvent) {
-		if (e.button !== 0) return; // Only pan with left click
-		const startX = e.clientX;
-		const startY = e.clientY;
+		if (e.button !== 0) return;
+		const startX = e.clientX / zoomLevel;
+		const startY = e.clientY / zoomLevel;
 		const startPanX = panX;
 		const startPanY = panY;
 
 		function handleMouseMove(moveEvent: MouseEvent) {
-			panX = startPanX + (moveEvent.clientX - startX);
-			panY = startPanY + (moveEvent.clientY - startY);
+			panX = startPanX + (moveEvent.clientX / zoomLevel - startX);
+			panY = startPanY + (moveEvent.clientY / zoomLevel - startY);
 		}
 
 		function handleMouseUp() {
-			document.removeEventListener('mousemove', handleMouseMove);
-			document.removeEventListener('mouseup', handleMouseUp);
+			window.removeEventListener('mousemove', handleMouseMove);
+			window.removeEventListener('mouseup', handleMouseUp);
 		}
 
-		document.addEventListener('mousemove', handleMouseMove);
-		document.addEventListener('mouseup', handleMouseUp);
+		window.addEventListener('mousemove', handleMouseMove);
+		window.addEventListener('mouseup', handleMouseUp);
+	}
+
+	function getPath(source: { x: number; y: number }, target: { x: number; y: number }) {
+		const dx = target.x - source.x;
+		const dy = target.y - source.y;
+		return `M${source.x},${source.y} C${source.x},${source.y + dy / 2} ${target.x},${target.y - dy / 2} ${target.x},${target.y}`;
 	}
 </script>
 
 <div class="space-y-4">
-	<div class="flex items-center justify-between mb-4">
+	<div class="flex flex-wrap items-center justify-between gap-4 mb-4">
 		<h3 class="text-lg font-semibold">Interactive Commit Graph</h3>
 		<div class="flex gap-2">
 			<button
 				onclick={() => handleZoom('in')}
-				class="gh-button gh-button-secondary px-3"
+				class="inline-flex h-9 w-9 items-center justify-center rounded-md bg-secondary text-sm font-medium text-secondary-foreground hover:bg-muted focus-ring"
+				title="Zoom in">+</button
 			>
-				+
-			</button>
 			<button
 				onclick={() => handleZoom('out')}
-				class="gh-button gh-button-secondary px-3"
+				class="inline-flex h-9 w-9 items-center justify-center rounded-md bg-secondary text-sm font-medium text-secondary-foreground hover:bg-muted focus-ring"
+				title="Zoom out">−</button
 			>
-				−
-			</button>
 			<button
 				onclick={handleReset}
-				class="gh-button gh-button-secondary"
+				class="inline-flex h-9 items-center justify-center rounded-md bg-secondary px-4 text-sm font-medium text-secondary-foreground hover:bg-muted focus-ring"
+				>Reset</button
 			>
-				Reset
-			</button>
 		</div>
 	</div>
 
-	<div class="grid grid-cols-1 lg:grid-cols-4 gap-4">
+	<div class="grid grid-cols-1 lg:grid-cols-5 gap-4">
 		<div class="lg:col-span-3">
 			<div
-				class="w-full h-96 bg-[hsl(var(--secondary))/0.2] rounded-lg border border-[hsl(var(--border))] overflow-hidden"
+				class="h-[600px] w-full overflow-hidden rounded-lg border border-border bg-card/50"
 				onmousedown={handleMouseDown}
 			>
-				<svg bind:this={svgElement} class="w-full h-full cursor-grab active:cursor-grabbing">
-					<g style="transform: translate({panX}px, {panY}px) scale({zoomLevel}); transition: transform 0.2s;">
-						<g class="links">
-							{#each graphData.links as link (link.source + '-' + link.target)}
-								{@const sourceNode = graphData.nodes.find((n) => n.id === link.source)}
-								{@const targetNode = graphData.nodes.find((n) => n.id === link.target)}
-								{#if sourceNode && targetNode}
-									<line
-										x1={sourceNode.x}
-										y1={sourceNode.y}
-										x2={targetNode.x}
-										y2={targetNode.y}
-										class="stroke-[hsl(var(--border))]"
-										stroke-width="2"
-									/>
-								{/if}
-							{/each}
+				<svg bind:this={svgElement} class="h-full w-full cursor-grab active:cursor-grabbing">
+					<defs>
+						<marker
+							id="arrowhead"
+							viewBox="-10 -5 10 10"
+							refX="-2"
+							refY="0"
+							markerWidth="8"
+							markerHeight="8"
+							orient="auto-start-reverse"
+						>
+							<path d="M -10 -5 L 0 0 L -10 5 z" class="fill-border" />
+						</marker>
+					</defs>
+					{#if positionedLayout.nodes.length > 0}
+						<g
+							style="transform: translate({positionedLayout.offsetX + panX}px, {positionedLayout.offsetY +
+								panY}px) scale({zoomLevel}); transition: transform 0.2s ease-out;"
+						>
+							<g class="links">
+								{#each positionedLayout.links as link (link.source + '-' + link.target)}
+									{@const sourceNode = positionedLayout.nodes.find((n) => n.id === link.source)}
+									{@const targetNode = positionedLayout.nodes.find((n) => n.id === link.target)}
+									{#if sourceNode?.x && sourceNode.y && targetNode?.x && targetNode.y}
+										<path
+											d={getPath({ x: sourceNode.x, y: sourceNode.y }, { x: targetNode.x, y: targetNode.y })}
+											class="stroke-border"
+											stroke-width="2"
+											fill="none"
+											marker-start="url(#arrowhead)"
+										/>
+									{/if}
+								{/each}
+							</g>
+							<g class="nodes">
+								{#each positionedLayout.nodes as node (node.id)}
+									{@const commit = commits.find((c) => c.hash === node.id)}
+									{@const isMerge = (commit?.parents.length ?? 0) > 1}
+									<g
+										class="node-group cursor-pointer"
+										onclick={() => handleNodeClick(node.id)}
+										style="transform: translate({node.x}px, {node.y}px);"
+									>
+										{#if isMerge}
+											<rect
+												x="-8" y="-8" width="16" height="16" rx="3"
+												style="fill: {node.branch ? branchColors.get(node.branch) : 'hsl(var(--muted-foreground))'};"
+												class="node-shape stroke-background stroke-2 {selectedNodeId === node.id ? 'selected' : ''}"
+											/>
+										{:else}
+											<circle
+												r="8"
+												style="fill: {node.branch ? branchColors.get(node.branch) : 'hsl(var(--muted-foreground))'};"
+												class="node-shape stroke-background stroke-2 {selectedNodeId === node.id ? 'selected' : ''}"
+											/>
+										{/if}
+										<text x="0" y={28} class="commit-label" text-anchor="middle">
+											{commit?.message.split('\n')[0].slice(0, 25) || node.id.slice(0, 7)}{#if (commit?.message.split('\n')[0].length || 0) > 25}...{/if}
+										</text>
+									</g>
+								{/each}
+							</g>
 						</g>
-
-						<g class="nodes">
-							{#each graphData.nodes as node (node.id)}
-								{@const isMerge = (commits.find(c => c.hash === node.id)?.parents.length ?? 0) > 1}
-								<circle
-									cx={node.x}
-									cy={node.y}
-									r={selectedNodeId === node.id ? 8 : 6}
-									class="cursor-pointer transition-all stroke-2 {selectedNodeId === node.id
-										? 'fill-blue-500 stroke-blue-400'
-										: isMerge 
-											? 'fill-purple-500 stroke-purple-400 hover:fill-blue-500 hover:stroke-blue-400'
-											: 'fill-[hsl(var(--muted-foreground))/0.5] stroke-[hsl(var(--muted-foreground))/0.8] hover:fill-blue-500 hover:stroke-blue-400'}"
-									onclick={() => handleNodeClick(node.id)}
-								/>
-							{/each}
-						</g>
-					</g>
+					{/if}
 				</svg>
 			</div>
 		</div>
 
-		<div class="bg-[hsl(var(--secondary))/0.2] rounded-lg p-4 border border-[hsl(var(--border))] h-96 overflow-y-auto">
+		<div class="lg:col-span-2 h-[600px] overflow-y-auto rounded-lg border border-border bg-card/50 p-4">
 			{#if selectedNodeData}
-				<div class="space-y-4">
+				<div class="space-y-4" transition:fade>
 					<div>
-						<p class="text-xs text-[hsl(var(--muted-foreground))] uppercase tracking-wide">Commit</p>
-						<p class="text-sm font-mono text-blue-400 break-all">{selectedNodeData.hash.slice(0, 12)}</p>
+						<p class="text-xs uppercase tracking-wide text-muted-foreground">Commit</p>
+						<p class="break-all font-mono text-sm text-primary">{selectedNodeData.hash}</p>
 					</div>
 					<div>
-						<p class="text-xs text-[hsl(var(--muted-foreground))] uppercase tracking-wide">Author</p>
-						<p class="text-sm">{selectedNodeData.author}</p>
+						<p class="text-xs uppercase tracking-wide text-muted-foreground">Author</p>
+						<p class="text-sm">
+							{selectedNodeData.author}
+							<span class="text-muted-foreground">&lt;{selectedNodeData.email}&gt;</span>
+						</p>
 					</div>
 					<div>
-						<p class="text-xs text-[hsl(var(--muted-foreground))] uppercase tracking-wide">Message</p>
-						<p class="text-sm">{selectedNodeData.message}</p>
+						<p class="text-xs uppercase tracking-wide text-muted-foreground">Date</p>
+						<p class="text-sm">{new Date(selectedNodeData.date).toLocaleString()}</p>
 					</div>
-                    <div>
-						<p class="text-xs text-[hsl(var(--muted-foreground))] uppercase tracking-wide">Files Changed ({selectedNodeData.files.length})</p>
-						<div class="mt-2 space-y-1 text-xs max-h-40 overflow-y-auto pr-2">
-							{#each selectedNodeData.files as file}
-								<div class="flex justify-between items-center font-mono">
-									<span class="text-[hsl(var(--muted-foreground))/0.8] truncate" title={file.path}>{file.path}</span>
-									<div class="flex-shrink-0 ml-2">
-										<span class="text-green-400">+{file.additions}</span>
-										<span class="text-red-400">-{file.deletions}</span>
+					<div>
+						<p class="text-xs uppercase tracking-wide text-muted-foreground">Message</p>
+						<p class="whitespace-pre-wrap text-sm">{selectedNodeData.message}</p>
+					</div>
+					{#if selectedNodeData.files.length > 0}
+						<div>
+							<p class="text-xs uppercase tracking-wide text-muted-foreground">
+								Files Changed ({selectedNodeData.files.length})
+							</p>
+							<div class="mt-2 max-h-48 space-y-1 overflow-y-auto rounded border border-border bg-background/50 p-2 pr-2">
+								{#each selectedNodeData.files as file}
+									<div class="flex items-center justify-between font-mono text-xs">
+										<span class="truncate text-muted-foreground/80" title={file.path}>{file.path}</span>
+										<div class="ml-2 flex-shrink-0">
+											<span class="text-green-500">+{file.additions}</span>
+											<span class="ml-2 text-red-500">-{file.deletions}</span>
+										</div>
 									</div>
-								</div>
-							{/each}
+								{/each}
+							</div>
 						</div>
-					</div>
+					{/if}
 				</div>
 			{:else}
-				<div class="flex items-center justify-center h-full text-[hsl(var(--muted-foreground))] text-sm text-center">
-					<p>Click a commit node to view details</p>
+				<div class="flex h-full flex-col items-center justify-center text-center text-sm text-muted-foreground" transition:fade>
+					<svg xmlns="http://www.w3.org/2000/svg" class="mb-4 h-10 w-10" fill="none" stroke="currentColor" aria-hidden="true" viewBox="0 0 512 512" stroke-width="32">
+						<path stroke-linecap="round" stroke-linejoin="round" d="M112 96a48 48 0 1096 0 48 48 0 10-96 0zm0 320a48 48 0 1096 0 48 48 0 10-96 0zM160 368V144m192-32a48 48 0 100 96 48 48 0 100-96zm0 48c0 128-192 48-192 160"></path>
+					</svg>
+
+					<p class="font-semibold">Graph Details</p>
+					<p class="mt-1">
+						Displaying {positionedLayout.nodes.length} commits. Click a node to view its details.
+					</p>
 				</div>
 			{/if}
 		</div>
 	</div>
 
-	<p class="text-xs text-[hsl(var(--muted-foreground))]">Left-click and drag to pan • Use +/− to zoom • Showing first 100 commits</p>
+	<p class="text-xs text-muted-foreground">
+		Click a node to view details • Left-click and drag to pan • Use +/− to zoom • Showing first 150
+		commits
+	</p>
 </div>
+
+<style>
+	.node-group .node-shape {
+		transition: all 0.2s ease-out;
+	}
+	.node-group:hover .node-shape {
+		transform: scale(1.5);
+		stroke-width: 3;
+	}
+	.node-group .node-shape.selected {
+		transform: scale(1.8);
+		stroke-width: 4;
+		stroke: hsl(var(--primary));
+	}
+	.commit-label {
+		font-size: 12px;
+		font-weight: 500;
+		fill: hsl(var(--foreground));
+		paint-order: stroke;
+		stroke: hsl(var(--card));
+		stroke-width: 3.5px;
+		stroke-linecap: butt;
+		stroke-linejoin: miter;
+		pointer-events: none;
+		transition: all 0.2s ease-out;
+	}
+	.node-group:hover .commit-label {
+		font-weight: 700;
+		fill: hsl(var(--primary));
+	}
+</style>

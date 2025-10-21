@@ -2,16 +2,14 @@
 	import { theme } from '$lib/theme';
 	import type { Theme } from '$lib/theme';
 	import { applyTheme } from '$lib/theme';
-
 	const themes: Array<{ id: Theme; label: string; icon: string }> = [
-		{ id: 'light', label: 'Light', icon: '☀️' },
-		{ id: 'dark', label: 'Dark', icon: '🌙' },
-		{ id: 'ocean', label: 'Ocean', icon: '🌊' },
-		{ id: 'forest', label: 'Forest', icon: '🌲' },
-		{ id: 'sunset', label: 'Sunset', icon: '🌅' },
-		{ id: 'midnight', label: 'Midnight', icon: '✨' }
+		{ id: 'light', label: 'Light', icon: 'M12 8a4 4 0 100 8 4 4 0 000-8zM12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M17.66 6.34l1.41-1.41' },
+		{ id: 'dark', label: 'Dark', icon: 'M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z' },
+		{ id: 'ocean', label: 'Ocean', icon: 'M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5' },
+		{ id: 'forest', label: 'Forest', icon: 'M12 2l-7 12h14l-7-12z' },
+		{ id: 'sunset', label: 'Sunset', icon: 'M12 2a9.9 9.9 0 00-6.36 1.76A10 10 0 0012 22a10 10 0 006.36-18.24A9.9 9.9 0 0012 2z' },
+		{ id: 'midnight', label: 'Midnight', icon: 'M12 2l1.09 2.18L15.36 5l-2.18 2.18L12 9.36l-1.18-2.18L8.64 5l2.27-1.18L12 2zm0 16l-1.09-2.18L8.64 15l2.18-2.18L12 10.64l1.18 2.18L15.36 15l-2.27 1.18L12 18z' }
 	];
-
 	let isOpen = $state(false);
 
 	function handleThemeChange(newTheme: Theme) {
@@ -23,7 +21,7 @@
 <div class="relative">
 	<button
 		onclick={() => (isOpen = !isOpen)}
-		class="inline-flex items-center justify-center rounded-lg text-sm font-medium focus-ring disabled:pointer-events-none disabled:opacity-50 bg-secondary text-secondary-foreground hover:bg-muted transition-smooth h-10 w-10"
+		class="inline-flex items-center justify-center rounded-lg text-sm font-medium focus-ring disabled:pointer-events-none disabled:opacity-50 bg-secondary text-secondary-foreground hover:bg-muted transition-colors h-10 w-10"
 		aria-label="Toggle theme"
 		aria-expanded={isOpen}
 		aria-haspopup="menu"
@@ -53,12 +51,22 @@
 				{#each themes as themeOption}
 					<button
 						onclick={() => handleThemeChange(themeOption.id)}
-						class="w-full text-left px-3 py-2 rounded-md text-sm font-medium transition-smooth flex items-center gap-2 {$theme === themeOption.id
+						class="w-full text-left px-3 py-2 rounded-md text-sm font-medium transition-colors flex items-center gap-3 {$theme ===
+						themeOption.id
 							? 'bg-primary text-primary-foreground'
 							: 'text-foreground hover:bg-muted'}"
 						role="menuitem"
 					>
-						<span>{themeOption.icon}</span>
+						<svg
+							xmlns="http://www.w3.org/2000/svg"
+							class="h-5 w-5"
+							fill="none"
+							viewBox="0 0 24 24"
+							stroke="currentColor"
+							stroke-width="2"
+						>
+							<path stroke-linecap="round" stroke-linejoin="round" d={themeOption.icon} />
+						</svg>
 						<span>{themeOption.label}</span>
 						{#if $theme === themeOption.id}
 							<svg
