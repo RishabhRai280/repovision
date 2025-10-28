@@ -13,15 +13,14 @@
 
 	// Component State
 	let svgElement: SVGSVGElement | undefined = $state();
-	let selectedNodeId: string | null = $state(null);
+	let selectedNodeId: string |
+		null = $state(null);
 	let zoomLevel = $state(1);
 	let panX = $state(0);
 	let panY = $state(0);
 	let positionedLayout = $state({ nodes: [], links: [], offsetX: 0, offsetY: 0 });
-
 	// --- Reactive Computations ---
 	const baseGraph = $derived(buildCommitGraph(commits.slice(0, 150), branches));
-
 	$effect(() => {
 		if (browser && svgElement && baseGraph.nodes.length > 0) {
 			const { width, height } = svgElement.getBoundingClientRect();
@@ -31,11 +30,9 @@
 			positionedLayout = { ...baseGraph, nodes, offsetX, offsetY };
 		}
 	});
-
 	const selectedNodeData = $derived(
 		selectedNodeId ? commits.find((c) => c.hash === selectedNodeId) : null
 	);
-
 	const branchColors = $derived.by(() => {
 		const colors = [
 			'#3b82f6', '#ef4444', '#22c55e', '#f97316',
@@ -51,7 +48,6 @@
 		});
 		return branchColorMap;
 	});
-
 	// --- Interaction Handlers ---
 	function handleNodeClick(nodeId: string) {
 		selectedNodeId = selectedNodeId === nodeId ? null : nodeId;
@@ -123,6 +119,11 @@
 			<div
 				class="h-[600px] w-full overflow-hidden rounded-lg border border-border bg-card/50"
 				onmousedown={handleMouseDown}
+				style="
+					--pan-x: {positionedLayout.offsetX + panX}px; 
+					--pan-y: {positionedLayout.offsetY + panY}px; 
+					--zoom: {zoomLevel};
+				"
 			>
 				<svg bind:this={svgElement} class="h-full w-full cursor-grab active:cursor-grabbing">
 					<defs>
@@ -140,8 +141,8 @@
 					</defs>
 					{#if positionedLayout.nodes.length > 0}
 						<g
-							style="transform: translate({positionedLayout.offsetX + panX}px, {positionedLayout.offsetY +
-								panY}px) scale({zoomLevel}); transition: transform 0.2s ease-out;"
+							style="transform: translate(var(--pan-x), var(--pan-y)) scale(var(--zoom));"
+							class="transform-group"
 						>
 							<g class="links">
 								{#each positionedLayout.links as link (link.source + '-' + link.target)}
@@ -170,13 +171,15 @@
 										{#if isMerge}
 											<rect
 												x="-8" y="-8" width="16" height="16" rx="3"
-												style="fill: {node.branch ? branchColors.get(node.branch) : 'hsl(var(--muted-foreground))'};"
+												style="fill: {node.branch ?
+													branchColors.get(node.branch) : 'hsl(var(--muted-foreground))'};"
 												class="node-shape stroke-background stroke-2 {selectedNodeId === node.id ? 'selected' : ''}"
 											/>
 										{:else}
 											<circle
 												r="8"
-												style="fill: {node.branch ? branchColors.get(node.branch) : 'hsl(var(--muted-foreground))'};"
+												style="fill: {node.branch ?
+													branchColors.get(node.branch) : 'hsl(var(--muted-foreground))'};"
 												class="node-shape stroke-background stroke-2 {selectedNodeId === node.id ? 'selected' : ''}"
 											/>
 										{/if}
@@ -234,14 +237,16 @@
 					{/if}
 				</div>
 			{:else}
-				<div class="flex h-full flex-col items-center justify-center text-center text-sm text-muted-foreground" transition:fade>
+				<div class="flex h-full flex-col 
+					items-center justify-center text-center text-sm text-muted-foreground" transition:fade>
 					<svg xmlns="http://www.w3.org/2000/svg" class="mb-4 h-10 w-10" fill="none" stroke="currentColor" aria-hidden="true" viewBox="0 0 512 512" stroke-width="32">
 						<path stroke-linecap="round" stroke-linejoin="round" d="M112 96a48 48 0 1096 0 48 48 0 10-96 0zm0 320a48 48 0 1096 0 48 48 0 10-96 0zM160 368V144m192-32a48 48 0 100 96 48 48 0 100-96zm0 48c0 128-192 48-192 160"></path>
 					</svg>
 
 					<p class="font-semibold">Graph Details</p>
 					<p class="mt-1">
-						Displaying {positionedLayout.nodes.length} commits. Click a node to view its details.
+						Displaying {positionedLayout.nodes.length} commits.
+						Click a node to view its details.
 					</p>
 				</div>
 			{/if}
@@ -255,6 +260,11 @@
 </div>
 
 <style>
+	/* Add transition to the new CSS variable-based transform group */
+	.transform-group {
+		transition: transform 0.2s ease-out;
+	}
+	
 	.node-group .node-shape {
 		transition: all 0.2s ease-out;
 	}

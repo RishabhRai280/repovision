@@ -34,6 +34,16 @@ export interface Contributor {
 	deletions: number;
 }
 
+// --- NEW INTERFACE ---
+export interface FileTypeStat {
+	extension: string;
+	count: number;
+	additions: number;
+	deletions: number;
+}
+// --- END NEW INTERFACE ---
+
+
 export interface RepositoryData {
 	name: string;
 	url: string;

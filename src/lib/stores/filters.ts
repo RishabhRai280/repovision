@@ -1,6 +1,14 @@
 import { writable } from "svelte/store"
 import type { Commit, Contributor } from "$lib/types"
 
+// --- NEW DEFINITIONS ---
+export const COMMIT_TYPES = [
+  'feat', 'fix', 'docs', 'style', 'refactor',
+  'perf', 'test', 'build', 'ci', 'chore'
+] as const;
+export type CommitType = (typeof COMMIT_TYPES)[number];
+// --- END NEW DEFINITIONS ---
+
 export interface FilterState {
   searchQuery: string
   dateRange: {
@@ -8,7 +16,9 @@ export interface FilterState {
     end: string | null
   }
   contributorFilter: string[]
-  commitTypeFilter: string[]
+  // --- UPDATED: commitTypeFilter is now based on CommitType array ---
+  commitTypeFilter: CommitType[]
+  // --- END UPDATED ---
   sortBy: "date" | "commits" | "additions" | "deletions" | "name"
   sortOrder: "asc" | "desc"
   minCommits: number
@@ -19,7 +29,9 @@ const defaultFilters: FilterState = {
   searchQuery: "",
   dateRange: { start: null, end: null },
   contributorFilter: [],
+  // --- UPDATED ---
   commitTypeFilter: [],
+  // --- END UPDATED ---
   sortBy: "date",
   sortOrder: "desc",
   minCommits: 0,
@@ -56,7 +68,10 @@ export function filterCommits(commits: Commit[], filterState: FilterState): Comm
       }
       if (filterState.dateRange.end) {
         const endDate = new Date(filterState.dateRange.end)
-        if (commitDate > endDate) return false
+        // Adjust end date to include the entire day
+        const endDay = new Date(filterState.dateRange.end)
+        endDay.setHours(23, 59, 59, 999)
+        if (commitDate > endDay) return false
       }
     }
 
@@ -65,8 +80,20 @@ export function filterCommits(commits: Commit[], filterState: FilterState): Comm
       if (!filterState.contributorFilter.includes(commit.author)) return false
     }
 
-    // Commit count filter
-    if (commit.filesChanged < filterState.minCommits || commit.filesChanged > filterState.maxCommits) {
+    // --- NEW COMMIT TYPE FILTER LOGIC ---
+    if (filterState.commitTypeFilter.length > 0) {
+      // Extract commit type (e.g., 'feat' from 'feat: message' or 'fix(scope): message')
+      const messageStart = commit.message.split(':')[0]
+      const commitType = messageStart.split('(')[0].toLowerCase().trim()
+      
+      if (!filterState.commitTypeFilter.includes(commitType as CommitType)) return false
+    }
+    // --- END NEW COMMIT TYPE FILTER LOGIC ---
+
+    // Code Change (Lines) Filter: Filters by total additions + deletions
+    const totalLinesChanged = commit.additions + commit.deletions
+
+    if (totalLinesChanged < filterState.minCommits || totalLinesChanged > filterState.maxCommits) {
       return false
     }
 

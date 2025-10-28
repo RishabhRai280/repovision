@@ -2,7 +2,7 @@
 	import { analyticsStore, updateAnalytics } from '$lib/stores/analytics';
 	import type { Commit, Contributor } from '$lib/types';
 	import AnimatedStat from './animated-stat.svelte';
-
+	import AnimatedList from './animated-list.svelte'; // Import AnimatedList
 	interface Props {
 		commits: Commit[];
 		contributors: Contributor[];
@@ -13,15 +13,12 @@
 	$effect(() => {
 		updateAnalytics(commits, contributors);
 	});
-
 	const metrics = $derived($analyticsStore);
 </script>
 
 {#if metrics}
 	<div class="space-y-6 animate-slideUp">
-		<!-- Health Score Cards -->
 		<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-			<!-- Repository Health -->
 			<div class="rounded-lg border border-border bg-card text-card-foreground shadow-sm p-6 hover-lift">
 				<div class="flex items-center justify-between mb-4">
 					<h3 class="text-lg font-semibold text-foreground">Repository Health</h3>
@@ -39,14 +36,14 @@
 					{:else if metrics.healthScore >= 60}
 						Good repository health
 					{:else if metrics.healthScore >= 40}
-						Fair repository health
+						Fair 
+						repository health
 					{:else}
 						Needs improvement
 					{/if}
 				</p>
 			</div>
 
-			<!-- Code Quality Score -->
 			<div class="rounded-lg border border-border bg-card text-card-foreground shadow-sm p-6 hover-lift">
 				<div class="flex items-center justify-between mb-4">
 					<h3 class="text-lg font-semibold text-foreground">Code Quality</h3>
@@ -62,7 +59,6 @@
 			</div>
 		</div>
 
-		<!-- Commit Metrics -->
 		<div class="rounded-lg border border-border bg-card text-card-foreground shadow-sm p-6">
 			<h3 class="text-lg font-semibold text-foreground mb-4">Commit Metrics</h3>
 			<div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
@@ -74,7 +70,6 @@
 			</div>
 		</div>
 
-		<!-- Contributor Metrics -->
 		<div class="rounded-lg border border-border bg-card text-card-foreground shadow-sm p-6">
 			<h3 class="text-lg font-semibold text-foreground mb-4">Contributor Metrics</h3>
 			<div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
@@ -82,10 +77,35 @@
 				<AnimatedStat label="Active Contributors" value={metrics.contributorMetrics.activeContributors} />
 				<AnimatedStat label="Inactive Contributors" value={metrics.contributorMetrics.inactiveContributors} />
 				<AnimatedStat label="Avg Commits/Contributor" value={metrics.contributorMetrics.averageCommitsPerContributor.toFixed(1)} />
+				<AnimatedStat 
+					label="Bus Factor (90%)" 
+					value={metrics.contributorMetrics.busFactor}
+					color={metrics.contributorMetrics.busFactor < 2 ? 'warning' : 'success'}
+				/>
 			</div>
 		</div>
 
-		<!-- Code Churn Analysis -->
+		{#if metrics.fileMetrics.fileTypeBreakdown.length > 0}
+		<div class="rounded-lg border border-border bg-card text-card-foreground shadow-sm p-6">
+			<h3 class="text-lg font-semibold text-foreground mb-4">Top File Type Activity</h3>
+			
+			<div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+				<AnimatedStat label="Files Tracked" value={metrics.fileMetrics.totalFiles} />
+
+				<div class="md:col-span-2">
+					<AnimatedList 
+						items={metrics.fileMetrics.fileTypeBreakdown.map(stat => ({
+							id: stat.extension,
+							label: `*.${stat.extension.toUpperCase()}`,
+							value: `${stat.count.toLocaleString()} changes`,
+							icon: '📄'
+						}))}
+					/>
+					<p class="text-xs text-muted-foreground mt-2">Showing top 10 file types by change count.</p>
+				</div>
+			</div>
+		</div>
+		{/if}
 		<div class="rounded-lg border border-border bg-card text-card-foreground shadow-sm p-6">
 			<h3 class="text-lg font-semibold text-foreground mb-4">Code Churn Analysis</h3>
 			<div class="grid grid-cols-1 md:grid-cols-2 gap-4">

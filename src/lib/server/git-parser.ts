@@ -1,4 +1,4 @@
-import { execSync } from 'child_process';
+import { exec, type ExecOptions } from 'child_process'; // Use async exec
 import * as fs from 'fs';
 import * as path from 'path';
 import * as os from 'os';
@@ -7,30 +7,57 @@ import type { Commit, Branch, Contributor, RepositoryData, FileChange } from '$l
 // Define a type for the progress callback function
 type ProgressCallback = (progress: number, stage: string) => void;
 
+/**
+ * Executes a shell command asynchronously and returns a promise that resolves with the stdout.
+ * @param command The shell command to execute.
+ * @param options The options for child_process.exec.
+ */
+function runCommand(command: string, options: ExecOptions = {}): Promise<string> {
+	return new Promise((resolve, reject) => {
+		exec(command, options, (error, stdout, stderr) => {
+			if (error) {
+				// Augment the error message with stderr for better debugging
+				error.message += `\nStderr: ${stderr.trim()}`;
+				return reject(error);
+			}
+			resolve(stdout);
+		});
+	});
+}
+
+/**
+ * Main function to clone and analyze a Git repository.
+ * Switches from execSync to async exec.
+ */
 export async function analyzeRepository(
 	repoUrl: string,
 	onProgress: ProgressCallback
 ): Promise<RepositoryData> {
+	// Use async version of mkdtemp to avoid blocking if possible, but mkdtempSync is fine here as it's a quick OS call.
 	const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'git-viz-'));
 
 	try {
 		onProgress(5, 'Cloning repository...');
 		console.log(`Cloning repository: ${repoUrl}`);
-		execSync(`git clone --depth 500 "${repoUrl}" "${tempDir}"`, {
-			stdio: 'pipe',
+
+		// Use async runCommand for cloning
+		await runCommand(`git clone --depth 500 "${repoUrl}" "${tempDir}"`, {
+			cwd: tempDir,
 			timeout: 90000 // 90 seconds timeout for cloning
 		});
 
 		const repoName = repoUrl.split('/').pop()?.replace('.git', '') || 'repository';
 
 		onProgress(35, 'Parsing commits...');
-		const commits = getCommits(tempDir);
+		// Await the new async getCommits
+		const commits = await getCommits(tempDir);
 
 		onProgress(65, 'Analyzing branches...');
-		const branches = getBranches(tempDir, commits);
+		// Await the new async getBranches
+		const branches = await getBranches(tempDir, commits);
 
 		onProgress(85, 'Analyzing contributors...');
-		const contributors = getContributors(tempDir, commits);
+		const contributors = getContributors(commits); // Remains sync as it operates on in-memory data
 
 		onProgress(95, 'Finalizing...');
 		return {
@@ -46,26 +73,28 @@ export async function analyzeRepository(
 		};
 	} catch (error) {
 		console.error('Error analyzing repository:', error);
-		if (error instanceof Error && (error.message.includes('not found') || error.message.includes('does not exist'))) {
+		const message = error instanceof Error ? error.message : 'Unknown error';
+
+		if (message.includes('not found') || message.includes('does not exist')) {
 			throw new Error('Repository not found. Check the URL and ensure it is public.');
 		}
-		if (error instanceof Error && error.message.includes('timed out')) {
+		if (message.includes('timed out')) {
 			throw new Error('Repository is too large and timed out during cloning.');
 		}
-		throw new Error(
-			`Failed to analyze repository: ${error instanceof Error ? error.message : 'Unknown error'}`
-		);
+		throw new Error(`Failed to analyze repository: ${message}`);
 	} finally {
+		// Clean up the temporary directory
 		fs.rmSync(tempDir, { recursive: true, force: true });
 	}
 }
 
-// The rest of the functions (getCommits, getBranches, getContributors) remain the same as the last step.
-// Make sure you have the version of these functions from the previous "done" step.
-
-function getCommits(repoPath: string): Commit[] {
+/**
+ * Fetches and parses commit data asynchronously.
+ */
+async function getCommits(repoPath: string): Promise<Commit[]> {
 	try {
-		const output = execSync(
+		// Use async runCommand for git log
+		const output = await runCommand(
 			`git log --pretty=format:"%H|%an|%ae|%aI|%s|%P" --numstat --all --no-renames`,
 			{
 				cwd: repoPath,
@@ -95,17 +124,14 @@ function getCommits(repoPath: string): Commit[] {
 				const files: FileChange[] = [];
 
 				i++;
-				while (i < lines.length && lines[i]?.trim()) {
+				while (i < lines.length && lines[i]?.trim() && !lines[i].trim().includes('|')) {
 					const statLine = lines[i].trim();
-					if (statLine.includes('|')) {
-						break;
-					}
-
 					const parts = statLine.split('\t');
 					if (parts.length === 3) {
 						const add = parseInt(parts[0], 10);
 						const del = parseInt(parts[1], 10);
-						if (!isNaN(add) && !isNaN(del)) {
+						// Ensure it's a valid change line (not a merge commit's single 'total' line, which is usually empty)
+						if (!isNaN(add) && !isNaN(del) && parts[2]) {
 							filesChanged++;
 							additions += add;
 							deletions += del;
@@ -139,15 +165,21 @@ function getCommits(repoPath: string): Commit[] {
 		return commits.slice(0, 500);
 	} catch (error) {
 		console.error('Error getting commits:', error);
-		return [];
+		// Log and re-throw or return empty array based on desired failure mode
+		throw new Error(`Failed to fetch commits: ${error instanceof Error ? error.message : 'Unknown error'}`);
 	}
 }
 
-function getBranches(repoPath: string, commits: Commit[]): Branch[] {
+
+/**
+ * Fetches and processes branch data asynchronously.
+ */
+async function getBranches(repoPath: string, commits: Commit[]): Promise<Branch[]> {
 	try {
 		const mainCommitHashes = new Set(commits.map(c => c.hash));
 
-		const output = execSync(
+		// Use async runCommand for git branch
+		const output = await runCommand(
 			`git branch -a --format="%(refname:short)|%(objectname)|%(if)%(HEAD)%(then)true%(else)false%(end)|%(committerdate:iso)"`,
 			{ cwd: repoPath, encoding: 'utf-8' }
 		);
@@ -178,26 +210,33 @@ function getBranches(repoPath: string, commits: Commit[]): Branch[] {
 
 		const mainBranch = branches.find((b) => b.name === 'main' || b.name === 'master');
 		if (mainBranch) {
-			branches.forEach((branch) => {
+			// Run the parallel git commands
+			const branchPromises = branches.map(async (branch) => {
 				if (branch.name !== mainBranch.name && mainCommitHashes.has(branch.commit)) {
 					try {
-						const aheadOutput = execSync(`git rev-list --count ${mainBranch.commit}..${branch.commit}`, {
+						// Use async runCommand for rev-list --count ahead
+						const aheadOutput = await runCommand(`git rev-list --count ${mainBranch.commit}..${branch.commit}`, {
 							cwd: repoPath,
 							encoding: 'utf-8'
 						});
 						branch.commitsAhead = parseInt(aheadOutput.trim(), 10) || 0;
 
-						const behindOutput = execSync(`git rev-list --count ${branch.commit}..${mainBranch.commit}`, {
+						// Use async runCommand for rev-list --count behind
+						const behindOutput = await runCommand(`git rev-list --count ${branch.commit}..${mainBranch.commit}`, {
 							cwd: repoPath,
 							encoding: 'utf-8'
 						});
 						branch.commitsBehind = parseInt(behindOutput.trim(), 10) || 0;
 					} catch (e) {
+						// Suppress errors for branch diffing, set to 0
 						branch.commitsAhead = 0;
 						branch.commitsBehind = 0;
 					}
 				}
+				return branch;
 			});
+
+			await Promise.all(branchPromises);
 		}
 
 		return branches.filter(b => !b.name.includes('HEAD'));
@@ -208,7 +247,10 @@ function getBranches(repoPath: string, commits: Commit[]): Branch[] {
 }
 
 
-function getContributors(repoPath: string, commits: Commit[]): Contributor[] {
+/**
+ * Calculates contributor data from commit list. Remains synchronous.
+ */
+function getContributors(commits: Commit[]): Contributor[] {
 	const contributors = new Map<string, Contributor>();
 
 	commits.forEach(commit => {

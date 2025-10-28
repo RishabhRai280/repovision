@@ -1,5 +1,5 @@
 import { writable } from "svelte/store"
-import type { Commit, Contributor } from "$lib/types"
+import type { Commit, Contributor, FileTypeStat } from "$lib/types" // Import FileTypeStat
 
 export interface CommitMetrics {
   totalCommits: number
@@ -17,14 +17,24 @@ export interface ContributorMetrics {
   contributorGrowth: number
   activeContributors: number
   inactiveContributors: number
+  busFactor: number
+}
+
+// --- UPDATED: Add File Metrics ---
+export interface FileMetrics {
+  totalFiles: number
+  fileTypeBreakdown: FileTypeStat[]
 }
 
 export interface RepositoryMetrics {
   commitMetrics: CommitMetrics
   contributorMetrics: ContributorMetrics
+  fileMetrics: FileMetrics // NEW
   codeQualityScore: number // 0-100
   healthScore: number // 0-100
 }
+// --- END UPDATED ---
+
 
 export function calculateCommitMetrics(commits: Commit[]): CommitMetrics {
   if (commits.length === 0) {
@@ -56,7 +66,7 @@ export function calculateCommitMetrics(commits: Commit[]): CommitMetrics {
 
   const firstDate = new Date(Math.min(...dates.map((d) => d.getTime())))
   const lastDate = new Date(Math.max(...dates.map((d) => d.getTime())))
-  const daysDiff = (lastDate.getTime() - firstDate.getTime()) / (1000 * 60 * 60 * 24)
+  const daysDiff = (lastDate.getTime() - firstDate.getTime()) / (1000 * 60 * 60 * 24) || 1
 
   const totalAdditions = commits.reduce((sum, c) => sum + c.additions, 0)
   const totalDeletions = commits.reduce((sum, c) => sum + c.deletions, 0)
@@ -81,6 +91,7 @@ export function calculateContributorMetrics(contributors: Contributor[]): Contri
       contributorGrowth: 0,
       activeContributors: 0,
       inactiveContributors: 0,
+      busFactor: 0,
     }
   }
 
@@ -89,14 +100,65 @@ export function calculateContributorMetrics(contributors: Contributor[]): Contri
   const activeThreshold = (totalCommits / contributors.length) * 0.5
   const activeCount = contributors.filter((c) => c.commits >= activeThreshold).length
 
+  const sortedByCommits = [...contributors].sort((a, b) => b.commits - a.commits);
+  const ninetyPercent = totalCommits * 0.9;
+  let commitSum = 0;
+  let busFactor = 0;
+  
+  for (const contributor of sortedByCommits) {
+      commitSum += contributor.commits;
+      busFactor++;
+      if (commitSum >= ninetyPercent) {
+          break;
+      }
+  }
+
   return {
     topContributor,
     averageCommitsPerContributor: totalCommits / contributors.length,
     contributorGrowth: contributors.length,
     activeContributors: activeCount,
     inactiveContributors: contributors.length - activeCount,
+    busFactor,
   }
 }
+
+// --- NEW: File Metrics Calculation ---
+export function calculateFileMetrics(commits: Commit[]): FileMetrics {
+  const fileTypeMap = new Map<string, { count: number, additions: number, deletions: number }>();
+  let totalFiles = 0;
+
+  commits.forEach(commit => {
+    totalFiles += commit.filesChanged;
+    commit.files.forEach(file => {
+      const extMatch = file.path.match(/\.([^.]+)$/);
+      // Use the extension or fallback to 'No Ext'
+      const extension = extMatch ? extMatch[1].toLowerCase() : 'no ext';
+
+      const current = fileTypeMap.get(extension) || { count: 0, additions: 0, deletions: 0 };
+      current.count++;
+      current.additions += file.additions;
+      current.deletions += file.deletions;
+      fileTypeMap.set(extension, current);
+    });
+  });
+
+  const fileTypeBreakdown: FileTypeStat[] = Array.from(fileTypeMap.entries())
+      .map(([extension, data]) => ({
+          extension,
+          count: data.count,
+          additions: data.additions,
+          deletions: data.deletions,
+      }))
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 10); // Show top 10 most changed file types
+
+  return {
+    totalFiles,
+    fileTypeBreakdown,
+  };
+}
+// --- END NEW ---
 
 export function calculateHealthScore(commits: Commit[], contributors: Contributor[]): number {
   let score = 50 // base score
@@ -121,12 +183,14 @@ export const analyticsStore = writable<RepositoryMetrics | null>(null)
 export function updateAnalytics(commits: Commit[], contributors: Contributor[]) {
   const commitMetrics = calculateCommitMetrics(commits)
   const contributorMetrics = calculateContributorMetrics(contributors)
+  const fileMetrics = calculateFileMetrics(commits); // NEW
   const healthScore = calculateHealthScore(commits, contributors)
   const codeQualityScore = Math.min(100, 50 + contributors.length * 2 + commitMetrics.averageCommitsPerDay * 5)
 
   analyticsStore.set({
     commitMetrics,
     contributorMetrics,
+    fileMetrics, // NEW
     codeQualityScore: Math.min(100, codeQualityScore),
     healthScore,
   })

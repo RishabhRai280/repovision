@@ -50,7 +50,8 @@
 			}
 		} catch (err) {
 			clearInterval(pollingInterval);
-			error = err instanceof Error ? err.message : 'Failed to poll job status.';
+			error = err instanceof Error ?
+				err.message : 'Failed to poll job status.';
 			isLoading = false;
 		}
 	}
@@ -84,7 +85,8 @@
 				pollingInterval = setInterval(pollJobStatus, 2000);
 			}
 		} catch (err) {
-			error = err instanceof Error ? err.message : 'An error occurred';
+			error = err instanceof Error ?
+				err.message : 'An error occurred';
 			isLoading = false;
 		}
 	}
@@ -98,16 +100,37 @@
 		clearInterval(pollingInterval);
 	}
 
+    // Helper to simulate button click via query selector
+    function triggerComponentClick(selector: string) {
+        const button = document.querySelector(selector) as HTMLButtonElement | null;
+        if (button) {
+            button.click();
+        }
+    }
+
 	function handleKeyboardShortcuts(e: KeyboardEvent) {
-		if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+        // Check for Cmd or Ctrl key press
+        const isModifier = e.ctrlKey || e.metaKey;
+
+		if (isModifier && e.key === 'k') {
 			e.preventDefault();
 			const input = document.getElementById('repo-url') as HTMLInputElement;
 			input?.focus();
-		}
-		if ((e.ctrlKey || e.metaKey) && e.key === 't') {
+		} else if (isModifier && e.key === 't') {
 			e.preventDefault();
 			theme.toggleTheme();
-		}
+		} 
+        // --- NEW SHORTCUTS ---
+        else if (isModifier && e.key === 's') {
+            e.preventDefault();
+            // Assuming the SettingsPanel button has aria-label="User settings" or similar unique selector
+            triggerComponentClick('[aria-label="User settings"]');
+        } else if (isModifier && e.key === 'a') {
+            e.preventDefault();
+            // Assuming the AccessibilityPanel button has aria-label="Accessibility settings" or similar unique selector
+            triggerComponentClick('[aria-label="Accessibility settings"]');
+        }
+        // --- END NEW SHORTCUTS ---
 	}
 
 	function toggleFavorite() {
@@ -179,7 +202,8 @@
 
 <main class="max-w-7xl mx-auto px-3 sm:px-4 md:px-6 py-6 sm:py-12">
 	{#if !repositoryData && !isLoading}
-		<section class="text-center py-8 sm:py-16 lg:py-24 relative overflow-hidden">
+		<section class="text-center py-8 
+sm:py-16 lg:py-24 relative overflow-hidden">
 			<div
 				class="absolute top-0 -left-4 w-48 sm:w-72 h-48 sm:h-72 bg-primary rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-blob"
 				aria-hidden="true"
@@ -205,7 +229,14 @@
 				</p>
 
 				<div class="max-w-3xl mx-auto px-2">
-					<RepositoryInput onanalyze={handleAnalyze} />
+					<RepositoryInput 
+                        onanalyze={handleAnalyze} 
+                        {isLoading} 
+                        {jobId}
+                        {progress}
+                        {stage}
+                        {error}
+                    />
 				</div>
 				<p class="text-xs sm:text-sm text-muted-foreground mt-3 sm:mt-4 px-2">
 					<span class="font-semibold text-foreground">Tip:</span>
@@ -220,7 +251,13 @@
 					>
 						Ctrl+T
 					</kbd>
-					to toggle theme
+					to toggle theme,
+                    <kbd
+						class="bg-secondary text-secondary-foreground px-2 py-1 rounded-md font-mono text-xs"
+					>
+						Ctrl+S
+					</kbd>
+					for settings
 				</p>
 			</div>
 		</section>
@@ -279,7 +316,7 @@
 					<div
 						class="flex items-center gap-3 text-lg text-muted-foreground animate-fadeIn"
 						style="animation-delay: 0.1s;"
-					>
+>
 						<img
 							src="https://www.typescriptlang.org/favicon-32x32.png"
 							alt="TypeScript"
@@ -301,7 +338,7 @@
 					<div
 						class="flex items-center gap-3 text-lg text-muted-foreground animate-fadeIn"
 						style="animation-delay: 0.3s;"
-					>
+>
 						<img src="https://d3js.org/favicon.png" alt="D3.js" class="h-8 w-8" />
 						<span>D3.js</span>
 					</div>
@@ -520,18 +557,22 @@
 					<p>
 						RepoVision started as a simple side project to scratch a personal itch: I wanted a way to
 						quickly visualize the history of a Git repository without cloning it locally and firing
-						up a complex desktop client. The existing online tools felt clunky and outdated, and I
+						up a complex desktop client.
+						The existing online tools felt clunky and outdated, and I
 						knew there had to be a better way.
 					</p>
 					<p>
 						What began as a weekend experiment in Svelte and TypeScript quickly grew into a
-						full-fledged analysis tool. I became fascinated with the stories hidden within Git
+						full-fledged analysis tool.
+						I became fascinated with the stories hidden within Git
 						data—the ebb and flow of contributions, the evolution of the codebase, and the unsung
-						heroes who refactor and fix bugs. This project is the result of that fascination.
+						heroes who refactor and fix bugs.
+						This project is the result of that fascination.
 					</p>
 					<p>
 						My goal is to provide a beautiful, fast, and insightful experience for developers, project
-						managers, and anyone curious about the story behind the code. I hope you find it as useful
+						managers, and anyone curious about the story behind the code.
+						I hope you find it as useful
 						and interesting as I do!
 					</p>
 				</div>
@@ -554,6 +595,7 @@
 			</button>
 		</section>
 	{:else if isLoading}
+		{#if jobId}
 		<div
 			class="max-w-2xl mx-auto rounded-lg border border-border bg-card text-card-foreground shadow-sm p-4 sm:p-8 animate-slideUp"
 			role="status"
@@ -562,6 +604,7 @@
 		>
 			<ProgressIndicator {progress} {stage} />
 		</div>
+		{/if}
 	{:else if repositoryData}
 		<div class="animate-slideUp">
 			<div
@@ -589,7 +632,8 @@
 					<button
 						onclick={toggleFavorite}
 						class="inline-flex items-center justify-center rounded-lg text-sm font-medium focus-ring disabled:pointer-events-none disabled:opacity-50 {isFavorite
-							? 'bg-amber-400/20 text-amber-500'
+							?
+'bg-amber-400/20 text-amber-500'
 							: 'bg-secondary text-secondary-foreground'} hover:bg-muted transition-colors h-10 w-10"
 						aria-label={isFavorite ? 'Remove from favorites' : 'Add to favorites'}
 					>
@@ -638,13 +682,15 @@
 	{/if}
 </main>
 
-<footer class="bg-card/50 border-t border-border mt-16">
+<footer class="bg-card/50 border-t border-border 
+mt-16">
 	<div class="max-w-7xl mx-auto px-4 sm:px-6 py-8">
 		<div class="flex flex-col sm:flex-row items-center justify-between gap-6">
 			<div class="text-center sm:text-left">
 				<p class="font-bold text-lg text-foreground">RepoVision</p>
 				<p class="text-sm text-muted-foreground mt-1">
-					&copy; {new Date().getFullYear()} RepoVision. Visualizing the story behind the code.
+					&copy;
+{new Date().getFullYear()} RepoVision. Visualizing the story behind the code.
 				</p>
 			</div>
 
@@ -691,7 +737,8 @@
 						stroke-linecap="round"
 						stroke-linejoin="round"
 						class="h-5 w-5"
-						><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" /><polyline
+						><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 
+1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" /><polyline
 							points="22,6 12,13 2,6"
 						/></svg
 					>
