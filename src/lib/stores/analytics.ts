@@ -20,7 +20,7 @@ export interface ContributorMetrics {
   busFactor: number
 }
 
-// --- UPDATED: Add File Metrics ---
+// UPDATED: Add File Metrics 
 export interface FileMetrics {
   totalFiles: number
   fileTypeBreakdown: FileTypeStat[]
@@ -33,7 +33,6 @@ export interface RepositoryMetrics {
   codeQualityScore: number // 0-100
   healthScore: number // 0-100
 }
-// --- END UPDATED ---
 
 
 export function calculateCommitMetrics(commits: Commit[]): CommitMetrics {
@@ -123,7 +122,7 @@ export function calculateContributorMetrics(contributors: Contributor[]): Contri
   }
 }
 
-// --- NEW: File Metrics Calculation ---
+// NEW: File Metrics Calculation 
 export function calculateFileMetrics(commits: Commit[]): FileMetrics {
   const fileTypeMap = new Map<string, { count: number, additions: number, deletions: number }>();
   let totalFiles = 0;
@@ -158,7 +157,7 @@ export function calculateFileMetrics(commits: Commit[]): FileMetrics {
     fileTypeBreakdown,
   };
 }
-// --- END NEW ---
+
 
 export function calculateHealthScore(commits: Commit[], contributors: Contributor[]): number {
   let score = 50 // base score
@@ -185,13 +184,18 @@ export function updateAnalytics(commits: Commit[], contributors: Contributor[]) 
   const contributorMetrics = calculateContributorMetrics(contributors)
   const fileMetrics = calculateFileMetrics(commits); // NEW
   const healthScore = calculateHealthScore(commits, contributors)
-  const codeQualityScore = Math.min(100, 50 + contributors.length * 2 + commitMetrics.averageCommitsPerDay * 5)
+  
+  // The original formula calculates the raw score
+  const rawCodeQualityScore = 50 + contributors.length * 2 + commitMetrics.averageCommitsPerDay * 5;
+  
+  // FIX: Limit the score to two decimal places
+  const fixedScore = parseFloat(Math.min(100, rawCodeQualityScore).toFixed(2));
 
   analyticsStore.set({
     commitMetrics,
     contributorMetrics,
     fileMetrics, // NEW
-    codeQualityScore: Math.min(100, codeQualityScore),
+    codeQualityScore: fixedScore, // Use the fixed score
     healthScore,
   })
 }

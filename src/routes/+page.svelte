@@ -204,19 +204,6 @@
 	{#if !repositoryData && !isLoading}
 		<section class="text-center py-8 
 sm:py-16 lg:py-24 relative overflow-hidden">
-			<div
-				class="absolute top-0 -left-4 w-48 sm:w-72 h-48 sm:h-72 bg-primary rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-blob"
-				aria-hidden="true"
-			></div>
-			<div
-				class="absolute top-0 -right-4 w-48 sm:w-72 h-48 sm:h-72 bg-accent rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-blob animation-delay-2000"
-				aria-hidden="true"
-			></div>
-			<div
-				class="absolute -bottom-8 left-20 w-48 sm:w-72 h-48 sm:h-72 bg-primary/50 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-blob animation-delay-4000"
-				aria-hidden="true"
-			></div>
-
 			<div class="relative z-10 animate-slideUp">
 				<h2
 					class="text-3xl sm:text-5xl lg:text-6xl font-extrabold mb-3 sm:mb-4 leading-tight gradient-text from-primary to-accent"
